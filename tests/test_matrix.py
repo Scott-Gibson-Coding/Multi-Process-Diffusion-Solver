@@ -1,3 +1,9 @@
+from modules.matrix import (
+    build_A,
+    build_rhs
+)
+import pytest
+import numpy as np
 import sys
 from pathlib import Path
 
@@ -5,16 +11,11 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
 
-import numpy as np
-import pytest
-from modules.matrix import (
-    build_A,
-    build_rhs
-)
 
 def make_room(ny=5, nx=5, fill=0.0):
     """Helper: room of shape (ny+2, nx+2)."""
     return np.full((ny + 2, nx + 2), fill, dtype=float)
+
 
 def test_internal_matrix_shape_and_stencil():
     A = build_A(3, 4)

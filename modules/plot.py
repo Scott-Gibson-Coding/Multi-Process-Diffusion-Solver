@@ -5,6 +5,7 @@ import matplotlib.animation as animation
 
 from .constants import DEFAULT_ANIMATION_PARAMS
 
+
 def cleanup_ax(ax):
     """
     Cleans up the axes by removing tick marks, and removing the borders.
@@ -12,11 +13,12 @@ def cleanup_ax(ax):
     :param ax: Axes instance defining matplotlib subplots.
     :returns None:
     """
-    ax.tick_params(axis='both', which='both', bottom=False, left=False, labelbottom = False, labelleft = False)
+    ax.tick_params(axis='both', which='both', bottom=False,
+                   left=False, labelbottom=False, labelleft=False)
     ax.axis('off')
 
 
-def setup_plot_data(room_states, show_animation = False):
+def setup_plot_data(room_states, show_animation=False):
     """
     Collects the plot data with useful info describing what should be visualized and customizing how.
     If show_animation is set to true, the first plot will be an animation through all room states.
@@ -56,15 +58,15 @@ def setup_plot_data(room_states, show_animation = False):
 
 
 def plot_temperature(
-        room_states,
-        floorplan_builder = lambda x: x,
-        main_title = "Heat Flow Visualized",
-        show_animation = False,
-        norm_min = 0,
-        norm_max = 40,
-        cmap = "inferno",
-        animation_params = DEFAULT_ANIMATION_PARAMS,
-    ):
+    room_states,
+    floorplan_builder=lambda x: x,
+    main_title="Heat Flow Visualized",
+    show_animation=False,
+    norm_min=0,
+    norm_max=40,
+    cmap="inferno",
+    animation_params=DEFAULT_ANIMATION_PARAMS,
+):
     """
     Accepts a list of room state snapshots, and renders them in a series of heatmaps. 
 
@@ -80,7 +82,7 @@ def plot_temperature(
     :param norm_max: Maximum expected value to set to the "hottest" color.
     :param cmap: Custom cmap color set to use in the visualization. Some available ones that look nice are: "inferno", "viridis", "magma", "plasma", "cividis", "ocean".
     :param animation_params: Custom kwargs to pass into the FuncAnimation call.
-    
+
     :returns None:
     """
 
@@ -123,14 +125,14 @@ def plot_temperature(
             # Updates the frame rendered in the axes image with the incoming frame from the Animation object.
             def update(frame_data):
                 anim_img.set_array(frame_data)
-                return [anim_img] 
+                return [anim_img]
 
             anim = animation.FuncAnimation(
                 fig,
                 update,
                 frames=plot_data["data"],
                 # blit=False, # Set to true if more efficient rendering is desired, but note that an
-                              # init_func may be required to draw the first frame to a non-white background.
+                # init_func may be required to draw the first frame to a non-white background.
                 **animation_params,
             )
             images.append(anim)

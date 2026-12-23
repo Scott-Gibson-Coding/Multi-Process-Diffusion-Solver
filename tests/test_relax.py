@@ -1,4 +1,6 @@
 
+from modules.dn_MPI import relax
+import numpy as np
 import sys
 from pathlib import Path
 
@@ -6,12 +8,11 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
 
-import numpy as np
-from modules.dn_MPI import relax
 
 def test_relax_identity():
     u = np.random.rand(5, 5)
     assert np.allclose(relax(u, u, omega=0.8), u)
+
 
 def test_relax_half():
     u_new = np.ones((4, 4))

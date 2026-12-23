@@ -1,13 +1,13 @@
 ### Room Scenario Params ###
 
 # Amount of subdivisions to divide a square room into.
-N = 1200
+N = 100
 DX = 1 / (N-1)
 # Smoothing param, lower to reduce large changes in temperature state between iterations.
 OMEGA = 0.8
 # Maximum of iterations to run.
 N_ITERATIONS = 50
-# Set threshold, once the matrix norm of the difference from the new, smoothed room state 
+# Set threshold, once the matrix norm of the difference from the new, smoothed room state
 # and the old room state is below this value, we treat the room state as "stable" and can
 # break out of the loop of iterations.
 F_NORM_LIMIT = 1.0
@@ -30,7 +30,7 @@ CROP = False
 
 # Keyword args to configure the plotting functionality, should be compatible with
 # `plot_temperature()`
-PLOT_PARAMS = { # Default params
+PLOT_PARAMS = {  # Default params
     "cmap": "inferno",  # Chosen color map scheme
     "norm_min": WINDOW_TEMP,      # Normalizes 0 to be the coldest value
     "norm_max": HEATER_TEMP,     # Normalizes 40 to be the hottest value

@@ -4,6 +4,7 @@ from .constants import *
 
 ### ROOM BUILDERS ###
 
+
 def init_room_state(size):
     """
     Creates a new ndarray with given size, initializing all values to the floor
@@ -16,9 +17,10 @@ def init_room_state(size):
     U_init : ndarray
         Initial room state.
     """
-    
+
     U_init = np.zeros(size) + FLOOR_TEMP
     return U_init
+
 
 def create_room1(n):
     """
@@ -31,13 +33,14 @@ def create_room1(n):
     U1 : ndarray
         (ny, nx) array with the initial temperatures at the boundary
     """
-    
+
     U1 = init_room_state((n, n))
     U1[0, :] = WALL_TEMP     # Top wall
     U1[-1, :] = WALL_TEMP    # Bottom wall
     U1[:, 0] = HEATER_TEMP   # Left wall
 
     return U1
+
 
 def create_room2(n, include_room4=False):
     """
@@ -66,12 +69,13 @@ def create_room2(n, include_room4=False):
     if include_room4:
         # Extension room
         half = int(n/2)
-        room4_start=n
-        room4_end=room4_start+half
-        U2[room4_start:room4_end, -1]=WALL_TEMP
-        U2[room4_start+1:room4_end-1, -1]=FLOOR_TEMP
+        room4_start = n
+        room4_end = room4_start+half
+        U2[room4_start:room4_end, -1] = WALL_TEMP
+        U2[room4_start+1:room4_end-1, -1] = FLOOR_TEMP
 
     return U2
+
 
 def create_room3(n):
     """
@@ -89,8 +93,9 @@ def create_room3(n):
     U3[-1, :] = WALL_TEMP
     U3[0, :] = WALL_TEMP
     U3[:, -1] = HEATER_TEMP
-    
+
     return U3
+
 
 def create_room4(n):
     """
@@ -106,16 +111,16 @@ def create_room4(n):
 
     half = int(n / 2)
     U4 = init_room_state((half, half))
-    U4[:, -1]=WALL_TEMP
-    U4[0,:]=WALL_TEMP
-    U4[-1, :]=HEATER_TEMP
+    U4[:, -1] = WALL_TEMP
+    U4[0, :] = WALL_TEMP
+    U4[-1, :] = HEATER_TEMP
 
     return U4
 
 
 ### BOUNDARY CONDITIONS ###
 
-def exchange_dirichlet(U, n, with_room4 = False):
+def exchange_dirichlet(U, n, with_room4=False):
     """
     Exchange Dirichlet interface temperatures.
 
@@ -150,14 +155,14 @@ def exchange_dirichlet(U, n, with_room4 = False):
         # Room 4 sends the left wall to room 2
         ts = np.ascontiguousarray(U[1:-1, 0], dtype=np.float64)
         send_npdata(ts, dest=1)
-    elif rank == 1: 
+    elif rank == 1:
         # Receive and update data in room 2
-        
+
         # From room 1 (lower-left interface)
         d1_recv = np.zeros(n - 2, dtype=np.float64)
         recv_npdata(d1_recv, source=0)
         U[middle + 1:-1, 0] = d1_recv
-        
+
         # From room 3 (upper-right interface)
         d2_recv = np.zeros(n - 2, dtype=np.float64)
         recv_npdata(d2_recv, source=2)
@@ -169,12 +174,12 @@ def exchange_dirichlet(U, n, with_room4 = False):
             d3_recv = np.zeros(interface_len, dtype=np.float64)
             recv_npdata(d3_recv, source=3)
             U[middle+1:middle+interface_len+1, -1] = d3_recv
-    
+
     # Return room state for all ranks
     return U
 
 
-def exchange_neumann(U, n, with_room4 = False):
+def exchange_neumann(U, n, with_room4=False):
     """
     Compute and exchange Neumann fluxes *after* room 2 has been solved.
 
@@ -206,7 +211,7 @@ def exchange_neumann(U, n, with_room4 = False):
             (U[middle + 1:-1, 1] - U[middle + 1:-1, 0]) / DX, dtype=np.float64
         )
         send_npdata(n1, dest=0)
-        
+
         # upper-right interface (shared with room 3)
         n2 = np.ascontiguousarray(
             (U[1:middle - 1, -2] - U[1:middle - 1, -1]) / DX, dtype=np.float64
@@ -216,7 +221,7 @@ def exchange_neumann(U, n, with_room4 = False):
         if with_room4:
             inter_start = middle + 1
             inter_end = middle + int(n / 2) - 1
-            
+
             # middle-right interface (shared with room 3)
             n3 = np.ascontiguousarray(
                 (U[inter_start:inter_end, -2] - U[inter_start:inter_end, -1]) / DX, dtype=np.float64
@@ -244,7 +249,7 @@ def exchange_neumann(U, n, with_room4 = False):
 def floorplan_main(rooms):
     """
     Constructs an ndarray floorplan of the assignment rooms stitched together.
-    
+
     :param rooms: List of 3 rooms, [left, middle, right]
     :returns ndarray: Assignment 1 floorplan
     """
@@ -274,6 +279,7 @@ def floorplan_main(rooms):
 
     return floorplan
 
+
 def floorplan_addition(rooms):
     """
     Constructs an ndarray floorplan of the assignment rooms plus the extension
@@ -282,9 +288,9 @@ def floorplan_addition(rooms):
     :param rooms: List of 4 rooms, [left, middle, right, small_extension]
     :returns ndarray: Assignment 1 extension floorplan
     """
-    
+
     [room_1, room_2, room_3, room_4] = rooms
-    
+
     # Assuming that each room has equal width and room_2 is the tallest:
     max_room_height = room_2.shape[0]
     room_width = room_1.shape[1]
@@ -300,7 +306,8 @@ def floorplan_addition(rooms):
         (room_2.shape[0] - room_1.shape[0], 0),
         (0, room_width),
         (0, room_width * 2),
-        (room_3.shape[0], room_width * 2) if not CROP else (room_3.shape[0] + 2, room_width * 2),
+        (room_3.shape[0], room_width *
+         2) if not CROP else (room_3.shape[0] + 2, room_width * 2),
     ]
 
     for room, (r_off, c_off) in zip(rooms, room_offsets):

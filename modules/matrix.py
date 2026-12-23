@@ -12,6 +12,7 @@ from scipy.sparse import lil_matrix
 import numpy as np
 from modules.constants import *
 
+
 def build_A(nx, ny, neumann_sides=None):
 
     if neumann_sides is None:
@@ -117,6 +118,7 @@ def build_A(nx, ny, neumann_sides=None):
             A[row, idx(i, ny - 3)] = 1
 
     return A.tocsr()
+
 
 def build_rhs(room, nx, ny, neumann_sides=None, flux=None):
 

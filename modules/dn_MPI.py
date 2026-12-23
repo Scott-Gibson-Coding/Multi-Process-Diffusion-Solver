@@ -13,6 +13,7 @@ from .geometry import exchange_dirichlet, exchange_neumann
 from .room_solver import solve_room1, solve_room2, solve_room3, solve_room4
 from .constants import *
 
+
 def check_exit_condition(rank, new_room, old_room, include_room4):
     """
     The new_room state and old_room state for the current rank to compare. Each thread
@@ -35,13 +36,13 @@ def check_exit_condition(rank, new_room, old_room, include_room4):
 
     Returns True if it is time to stop iterating.
     """
-    
+
     if rank == 0:
         norm0 = np.linalg.norm(new_room - old_room)
         norm1 = np.zeros(1)
         norm2 = np.zeros(1)
         norm3 = np.zeros(1)
-        
+
         recv_npdata(norm1, 1)
         recv_npdata(norm2, 2)
         if include_room4:
@@ -49,7 +50,7 @@ def check_exit_condition(rank, new_room, old_room, include_room4):
 
         floorplan_stable = max(norm0, norm1, norm2, norm3) < F_NORM_LIMIT
         result = np.array([floorplan_stable], dtype=bool)
-        
+
         send_npdata(result, 1, dtype=MPI_BOOL)
         send_npdata(result, 2, dtype=MPI_BOOL)
         if include_room4:
@@ -65,6 +66,7 @@ def check_exit_condition(rank, new_room, old_room, include_room4):
         recv_npdata(result, 0, dtype=MPI_BOOL)
         return result[0]
 
+
 def dn_iteration(room, n, rank, include_room4=False):
     """
     Perform a single Dirichlet-Neumann iteration for the room belonging to
@@ -73,7 +75,7 @@ def dn_iteration(room, n, rank, include_room4=False):
     The algorithm follows the classic ordering:
 
         1. Rank 1 (room 2) receives Dirichlet data on its interfaces, optionally exchanges data with room 4, then solves a pure Dirichlet problem.
-        
+
         2. Ranks 0, 2 (and 3) receive the corresponding Neumann fluxes and solve Neumann problems on their interfaces.
 
     Parameters
@@ -126,6 +128,7 @@ def dn_iteration(room, n, rank, include_room4=False):
         flux["left"] = exchange_neumann(room, n, with_room4=include_room4)
         return solve_room4(room, flux)
 
+
 def dirichlet_neumann(room, n, rank, iterations=10, omega=0.8, include_room4=False):
     """
     Run the full Dirichlet-Neumann iteration with relaxation.
@@ -162,13 +165,13 @@ def dirichlet_neumann(room, n, rank, iterations=10, omega=0.8, include_room4=Fal
         Number of iterations used, could be less than the requested number if the room state
         stabilizes quickly.
     """
-    
+
     states = []
 
     states.append(
-                room.copy()
-                )
-    
+        room.copy()
+    )
+
     for k in range(iterations):
         old_room = room.copy()
 
@@ -190,14 +193,16 @@ def dirichlet_neumann(room, n, rank, iterations=10, omega=0.8, include_room4=Fal
 
         # Only print once to console
         if rank == 0:
-            print(f"Iteration {k+1 } finished", flush=True)
+            print(f"Iteration {k+1} finished", flush=True)
 
-        floorplan_stable = check_exit_condition(rank, room, old_room, include_room4)
+        floorplan_stable = check_exit_condition(
+            rank, room, old_room, include_room4)
 
         if floorplan_stable:
             return np.array(states), k+1
-        
+
     return np.array(states), iterations
+
 
 def relax(u_new, u_old, omega):
     """

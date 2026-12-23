@@ -1,3 +1,5 @@
+from modules import plot_temperature
+import numpy as np
 import sys
 from pathlib import Path
 
@@ -5,10 +7,8 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
 
-import numpy as np
-from modules import plot_temperature
 
-### TEST NAMES AND ORDER
+# TEST NAMES AND ORDER
 
 TEST_NAMES = {
     "TEST_STATIC_SQUARE": 1,
@@ -17,15 +17,20 @@ TEST_NAMES = {
     "TEST_BUILD_L_FLOORPLAN_OCEAN": 11,
 }
 
-### TEST FLOORPLAN BUILDERS
+# TEST FLOORPLAN BUILDERS
+
 
 def get_L_room_frame(n):
     # Builds a series of three rooms for the L_FLOORPLAN tests.
-    room_1 = np.random.normal(loc=18, scale=1.5, size=(n, n))  # Cool room (~18°C)
-    room_2 = np.random.normal(loc=26, scale=1.0, size=(2*n, n))  # Warm room (~22°C)
-    room_3 = np.random.normal(loc=33, scale=2.0, size=(n, n))  # Hot room (~26°C)
+    room_1 = np.random.normal(
+        loc=18, scale=1.5, size=(n, n))  # Cool room (~18°C)
+    room_2 = np.random.normal(
+        loc=26, scale=1.0, size=(2*n, n))  # Warm room (~22°C)
+    room_3 = np.random.normal(
+        loc=33, scale=2.0, size=(n, n))  # Hot room (~26°C)
 
     return [room_1, room_2, room_3]
+
 
 def L_floorplan_builder(rooms_frame):
     # Expects a single frame of "rooms" to be a list of 3 rooms.
@@ -40,7 +45,8 @@ def L_floorplan_builder(rooms_frame):
 
     return floorplan
 
-### HELPER FUNCS
+# HELPER FUNCS
+
 
 def create_dummy_array(m: int, n: int = None):
     """
@@ -49,21 +55,23 @@ def create_dummy_array(m: int, n: int = None):
     """
     if not n:
         n = m
-    
+
     return 15 + 20 * np.random.random((m, n))
 
-### TEST RUNNER
+# TEST RUNNER
+
 
 def test_runner(tests: list[int]):
     """
     Runs all tests defined by the TEST_NAMES
     """
-    
+
     for test_num in tests:
         match test_num:
             case 1:
                 # Show a square dummy matrix with random data. Static starting/ending frames.
-                frames = [create_dummy_array(n) for n in [50, 30, 20, 15, 12, 10]]
+                frames = [create_dummy_array(n)
+                          for n in [50, 30, 20, 15, 12, 10]]
 
                 plot_temperature(
                     frames,
@@ -71,10 +79,11 @@ def test_runner(tests: list[int]):
                 )
             case 2:
                 # Show a square dummy matrix with random data. Static starting/ending frames.
-                frames = [create_dummy_array(n) for n in [50, 30, 20, 15, 12, 10]]
+                frames = [create_dummy_array(n)
+                          for n in [50, 30, 20, 15, 12, 10]]
 
                 plot_temperature(
-                    frames, 
+                    frames,
                     main_title="TEST_ANIMATE_SQUARE", show_animation=True,
                 )
             case 10:
@@ -95,6 +104,7 @@ def test_runner(tests: list[int]):
                     frames, floorplan_builder=L_floorplan_builder,
                     main_title="TEST_BUILD_L_FLOORPLAN_OCEAN", show_animation=True, cmap="ocean",
                 )
+
 
 # Run the following tests:
 tests = [

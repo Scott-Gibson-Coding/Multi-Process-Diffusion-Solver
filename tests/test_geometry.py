@@ -1,4 +1,6 @@
 
+from modules.geometry import create_room1, create_room2, create_room3, create_room4
+import numpy as np
 import sys
 from pathlib import Path
 
@@ -6,8 +8,6 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
 
-import numpy as np
-from modules.geometry import create_room1, create_room2, create_room3, create_room4
 
 def test_room_shapes_dx_0_05():
     n = 20
@@ -15,6 +15,7 @@ def test_room_shapes_dx_0_05():
     assert create_room2(n).shape == (40, 20)
     assert create_room3(n).shape == (20, 20)
     assert create_room4(n).shape == (10, 10)
+
 
 def test_room1_boundary_values():
     U = create_room1(10)
