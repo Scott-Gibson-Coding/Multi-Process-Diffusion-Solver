@@ -2,12 +2,13 @@
 """
 Dirichlet-Neumann iteration for the multi-room heat equation.
 
-This module implements one step of the Dirichlet-Neumann scheme and the
-outer iteration loop with relaxation.  Rank 1 (room 2) is treated with Dirichlet interface conditions; ranks 0, 2 and (optionally) 3 are
-treated with Neumann interface conditions.
+This module implements one step of the Dirichlet-Neumann scheme and the outer iteration loop 
+with relaxation. Rank 1 (room 2) is treated with Dirichlet interface conditions; ranks 0, 2 
+and (optionally) 3 are treated with Neumann interface conditions.
 """
 
 import numpy as np
+
 from .MPI import send_npdata, recv_npdata, MPI_BOOL
 from .geometry import exchange_dirichlet, exchange_neumann
 from .room_solver import solve_room1, solve_room2, solve_room3, solve_room4
@@ -16,28 +17,32 @@ from .constants import *
 
 def check_exit_condition(rank, new_room, old_room, include_room4):
     """
-    The new_room state and old_room state for the current rank to compare. Each thread
-    should compute the Matrix Norm, in this case we're choosing the Frobenius norm.
-    Then all of those norms will be sent to Rank 0, which will check if each room is
-    below a set threshold.
+    ## Description
 
+    The new_room state and old_room state for the current rank to compare. Each thread
+    should compute the matrix norm (Frobenius) of the difference. Then all of those norms 
+    will be sent to Rank 0, which will check if each room is below a set threshold.
+
+    ```
     * ranks send norm --> rank 0
     rank 0 send True/False --> * ranks
+    ```
 
-    Parameters
-    rank : int
+    :param int rank:
         The rank of the current running thread.
-    new_room : ndarray
+    :param ndarray new_room:
         New room state computed after applying smoothing parameter.
-    old_room : ndarray
+    :param ndarray old_room:
         Old room state to compare.
-    include_room4 : bool
+    :param bool include_room4:
         Set to true if room four is included.
 
-    Returns True if it is time to stop iterating.
+    :returns bool:
+        True if the exit condition has been reached. Iterating is safe to stop.
     """
 
     if rank == 0:
+        # Compute and receive norms for all rooms
         norm0 = np.linalg.norm(new_room - old_room)
         norm1 = np.zeros(1)
         norm2 = np.zeros(1)
@@ -48,9 +53,11 @@ def check_exit_condition(rank, new_room, old_room, include_room4):
         if include_room4:
             recv_npdata(norm3, 3)
 
+        # Check thresholds
         floorplan_stable = max(norm0, norm1, norm2, norm3) < F_NORM_LIMIT
         result = np.array([floorplan_stable], dtype=bool)
 
+        # Update threads with outcome
         send_npdata(result, 1, dtype=MPI_BOOL)
         send_npdata(result, 2, dtype=MPI_BOOL)
         if include_room4:
@@ -58,46 +65,49 @@ def check_exit_condition(rank, new_room, old_room, include_room4):
 
         return floorplan_stable
     elif rank == 1 or rank == 2 or rank == 3:
+        # Compute and send norm
         f_norm = np.linalg.norm(new_room - old_room)
         send_npdata(f_norm, 0)
 
         # Receive result from rank 0 and return
         result = np.array([False], dtype=bool)
         recv_npdata(result, 0, dtype=MPI_BOOL)
+
         return result[0]
 
 
 def dn_iteration(room, n, rank, include_room4=False):
     """
-    Perform a single Dirichlet-Neumann iteration for the room belonging to
-    the given MPI rank.
+    ## Description
+
+    Perform a single Dirichlet-Neumann iteration for the room belonging to the given MPI rank.
 
     The algorithm follows the classic ordering:
+        1. Rank 1 (room 2) receives Dirichlet data on its interfaces, optionally exchanges data
+           with room 4, then solves a pure Dirichlet problem.
+        2. Ranks 0, 2 (and 3) receive the corresponding Neumann fluxes and solve Neumann problems
+           on their interfaces.
 
-        1. Rank 1 (room 2) receives Dirichlet data on its interfaces, optionally exchanges data with room 4, then solves a pure Dirichlet problem.
+    :param ndarray room:
+        Current temperature field of the local room (including boundary values). Shape depends
+        on the room:
 
-        2. Ranks 0, 2 (and 3) receive the corresponding Neumann fluxes and solve Neumann problems on their interfaces.
-
-    Parameters
-    ----------
-    room : ndarray
-        Current temperature field of the local room (including boundary values).  Shape depends on the room:
-        - room 1 / room 3 : (N+1, N+1)
-        - room 2          : (2N+1, N+1)
-        - room 4          : (N/2+1, N/2+1)   (when include_room4=True)
-    dx : float
+        - room 1 / room 3 \: (N+1, N+1)
+        - room 2          \: (2N+1, N+1)
+        - room 4          \: (N/2+1, N/2+1)   (when include_room4=True)
+    :param float dx:
         Mesh width.
-    rank : int
+    :param int rank:
         MPI rank of the calling process (0, 1, 2 or 3).
-    include_room4 : bool, optional
-        If True, also couple room 2 with the additional room 4 (requires four MPI ranks).  Default is False.
+    :param bool, optional include_room4:
+        If True, also couple room 2 with the additional room 4 (requires four MPI ranks).
+        Default is False.
 
-    Returns
-    -------
-    ndarray
+    :returns ndarray:
         Updated temperature field of the local room after one iteration.
     """
 
+    # Stores flux across a room side, keyed by {"left", "right"}
     flux = {}
 
     if rank == 1:
@@ -131,36 +141,34 @@ def dn_iteration(room, n, rank, include_room4=False):
 
 def dirichlet_neumann(room, n, rank, iterations=10, omega=0.8, include_room4=False):
     """
+    ## Description
+
     Run the full Dirichlet-Neumann iteration with relaxation.
 
-    Starting from the supplied initial temperature field, the method repeatedly calls :func:`dn_iteration` and applies the relaxation
+    Starting from the supplied initial temperature field, the method loops through all
+    iterations and applies relaxation after every step.  All necessary intermediate states
+    are stored and returned.
 
-        u ← omega · u_new + (1 - omega) · u_old
-
-    after every step.  All intermediate states are stored and returned.
-
-    Parameters
-    ----------
-    room : ndarray
+    :param ndarray room:
         Initial temperature field of the local room (including boundaries).
-    dx : float
+    :param float dx:
         Mesh width.
-    rank : int
+    :param int rank:
         MPI rank of the calling process.
-    iterations : int, optional
-        Number of Dirichlet-Neumann iterations to perform.  Default is 10.
-    omega : float, optional
-        Relaxation parameter in (0, 1].  Smaller values increase stability at the cost of slower convergence.  Default is 0.8.
-    include_room4 : bool, optional
+    :param int, optional iterations:
+        Number of Dirichlet-Neumann iterations to perform.  Defaults to 10.
+    :param float, optional omega:
+        Relaxation parameter in (0, 1].  Smaller values increase stability at the cost of
+        slower convergence.  Default is 0.8.
+    :param bool, optional include_room4:
         Whether to include the optional fourth room.  Default is False.
 
-    Returns (tuple)
-    -------
+    :returns tuple(ndarray, int):
+
     ndarray
         Array of shape ``(iterations + 1, *room.shape)`` containing the
         temperature field after every iteration (index 0 is the initial
         state).
-
     int
         Number of iterations used, could be less than the requested number if the room state
         stabilizes quickly.
@@ -168,37 +176,30 @@ def dirichlet_neumann(room, n, rank, iterations=10, omega=0.8, include_room4=Fal
 
     states = []
 
-    states.append(
-        room.copy()
-    )
+    states.append(room.copy())
 
     for k in range(iterations):
         old_room = room.copy()
-
-        new_room = dn_iteration(
-            room, n, rank, include_room4=include_room4
-        )
+        new_room = dn_iteration(room, n, rank, include_room4)
 
         room = relax(new_room, old_room, omega)
 
         # Save a copy of this iteration
         if ANIMATE:
-            states.append(
-                room.copy()
-            )
+            states.append(room.copy())
         elif (k == iterations-1) or (k == 0):
-            states.append(
-                room.copy()
-            )
+            states.append(room.copy())
 
         # Only print once to console
+        # TODO Create a custom print statement for logging/debug statements.
+        # All printing should be handled by a single main thread in general to avoid double printing
+        # to the console, however there may be niche cases, mainly in debugging, where it makes sense
+        # for each rank to print alongside their id.
         if rank == 0:
             print(f"Iteration {k+1} finished", flush=True)
 
-        floorplan_stable = check_exit_condition(
-            rank, room, old_room, include_room4)
-
-        if floorplan_stable:
+        # Check if the floorplan is stable, and if so break from loop
+        if check_exit_condition(rank, room, old_room, include_room4):
             return np.array(states), k+1
 
     return np.array(states), iterations
@@ -206,27 +207,23 @@ def dirichlet_neumann(room, n, rank, iterations=10, omega=0.8, include_room4=Fal
 
 def relax(u_new, u_old, omega):
     """
-    Apply successive relaxation.
+    ## Description
 
-    Computes
+    Apply relaxation constant omega to the change in room state.
 
-        omega · u_new + (1 - omega) · u_old
+    _Computes:_ `u ← omega · u_new + (1 - omega) · u_old`
 
-    This damps high-frequency oscillations that can appear in the Dirichlet-Neumann iteration.
+    This dampens high-frequency oscillations that can appear in the Dirichlet-Neumann iteration.
 
-    Parameters
-    ----------
-    u_new : ndarray
+    :param ndarray u_new:
         Solution obtained from the most recent Dirichlet or Neumann solve.
-    u_old : ndarray
-        Solution from the previous iteration (same shape as ``u_new``).
-    omega : float
-        Relaxation weight in (0, 1].  ``omega = 1`` recovers the pure
-        Dirichlet-Neumann update.
+    :param ndarray u_old:
+        Solution from the previous iteration (same shape as `u_new`).
+    :param float omega:
+        Relaxation weight in (0, 1]. ``omega = 1`` recovers the pure Dirichlet-Neumann update.
 
-    Returns
-    -------
-    ndarray
+    :returns ndarray:
         Relaxed temperature field.
     """
+
     return omega * u_new + (1 - omega) * u_old

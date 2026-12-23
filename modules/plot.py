@@ -8,9 +8,12 @@ from .constants import DEFAULT_ANIMATION_PARAMS
 
 def cleanup_ax(ax):
     """
+    ## Description
+
     Cleans up the axes by removing tick marks, and removing the borders.
 
-    :param ax: Axes instance defining matplotlib subplots.
+    :param Axes ax: Axes instance defining matplotlib subplots.
+
     :returns None:
     """
     ax.tick_params(axis='both', which='both', bottom=False,
@@ -20,17 +23,23 @@ def cleanup_ax(ax):
 
 def setup_plot_data(room_states, show_animation=False):
     """
-    Collects the plot data with useful info describing what should be visualized and customizing how.
-    If show_animation is set to true, the first plot will be an animation through all room states.
-    Otherwise it will just be a static heatmap showing the initial room state.
+    ## Description
 
-    Note, "data" will be a single room state frame, unless it's meant to be animated, in which case "data"
-    should be a list of frames to animate between.
+    Collects the plot data with useful info describing what should be visualized and customizing 
+    how. If show_animation is set to true, the first plot will be an animation through all room 
+    states. Otherwise it will just be a static heatmap showing the initial room state.
 
-    :param room_states: List of frames defining the room state.
-    :param show_animation: Set to True to configure the first plot to show a full animation. Set to False
-    to just show the static initial frame.
-    :returns list[dict]: A list of dictionaries defining details used to build a subplot.
+    Note, "data" will be a single room state frame, unless it's meant to be animated, in which
+    case "data" should be a list of frames to animate between.
+
+    :param list[ndarray] room_states:
+        List of frames defining the room state.
+    :param bool, optional show_animation:
+        Set to True to configure the first plot to show a full animation. Set to False to just 
+        show the static initial frame. Defaults to False.
+
+    :returns list[dict]:
+        A list of dictionaries defining details used to build a subplot.
     """
 
     plots = []
@@ -68,20 +77,37 @@ def plot_temperature(
     animation_params=DEFAULT_ANIMATION_PARAMS,
 ):
     """
-    Accepts a list of room state snapshots, and renders them in a series of heatmaps. 
+    ## Description
+
+    Accepts a list of room state snapshots, and renders them in a series of heatmaps.
 
     The first heatmap will either show the static initial frame, or an animation through
     the frames, pausing at the end. The second heatmap will always show the final state,
     the result after "n" iterations.
 
-    :param room_states: A list of snapshots, each one a list of individual room states. Expecting that those room states are ordered [room_1, room_2, ...] matching the assignment diagram.
-    :param floorplan_builder: A function which is expected to run on each frame of "rooms" state passed as input. For instance, if each frame of rooms state is [room_1, room_2, room_3], that array will be passed to this builder function. The builder function will then construct a single nparray to serve as the floorplan and return that to be rendered by the plotting logic. (Note: See the plot_visuals test file for example usage.)
-    :param main_title: The title to display for the plot window.
-    :param show_animation: Set to True to show an animation through all room states in the left plot. Otherwise will display the heatmap of the initial frame.
-    :param norm_min: Minimum expected value to set to the "coolest" color.
-    :param norm_max: Maximum expected value to set to the "hottest" color.
-    :param cmap: Custom cmap color set to use in the visualization. Some available ones that look nice are: "inferno", "viridis", "magma", "plasma", "cividis", "ocean".
-    :param animation_params: Custom kwargs to pass into the FuncAnimation call.
+    :param list[ndarray] room_states:
+        A list of snapshots, each one a list of individual room states. Expecting that those room
+        states are ordered [room_1, room_2, ...] matching the assignment diagram.
+    :param func, optional floorplan_builder:
+        A function which is expected to run on each frame of "rooms" state passed as input. For
+        instance, if each frame of rooms state is [room_1, room_2, room_3], that array will be
+        passed to this builder function. The builder function will then construct a single nparray
+        to serve as the floorplan and return that to be rendered by the plotting logic.
+        (Note: See the plot_visuals test file for example usage.)
+    :param string, optional main_title:
+        The title to display for the plot window.
+    :param bool, optional show_animation:
+        Set to True to show an animation through all room states in the left plot. Otherwise will
+        display the heatmap of the initial frame.
+    :param float, optional norm_min:
+        Minimum expected value to set to the "coolest" color.
+    :param float, optional norm_max:
+        Maximum expected value to set to the "hottest" color.
+    :param string, optional cmap:
+        Custom cmap color set to use in the visualization. Some available ones that look nice
+        are: "inferno", "viridis", "magma", "plasma", "cividis", "ocean".
+    :param dict, optional animation_params:
+        Custom kwargs to pass into the FuncAnimation call.
 
     :returns None:
     """

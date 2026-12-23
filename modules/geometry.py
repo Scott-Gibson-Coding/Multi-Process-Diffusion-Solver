@@ -7,31 +7,31 @@ from .constants import *
 
 def init_room_state(size):
     """
-    Creates a new ndarray with given size, initializing all values to the floor
-    temperature.
+    ## Description
 
-    Parameters:
-    size : tuple
-        The dimensions to make the ndarray for the room.
-    Returns:
-    U_init : ndarray
+    Creates a new ndarray with given size, initializing all values to the floor temperature.
+
+    :param tuple size:
+        The dimensions (width, height) to make the ndarray for the room.
+
+    :returns ndarray:
         Initial room state.
     """
 
-    U_init = np.zeros(size) + FLOOR_TEMP
-    return U_init
+    return np.zeros(size) + FLOOR_TEMP
 
 
 def create_room1(n):
     """
+    ## Description
+
     Initialize room 1 (1x1)
 
-    Parameters: 
-    n : int
+    :param int n:
         Number of room subdivisions in a single dimension.
-    Returns:
-    U1 : ndarray
-        (ny, nx) array with the initial temperatures at the boundary
+
+    :returns ndarray:
+        (n, n) array with predetermined boundary values.
     """
 
     U1 = init_room_state((n, n))
@@ -44,17 +44,18 @@ def create_room1(n):
 
 def create_room2(n, include_room4=False):
     """
+    ## Description
+
     Initialize room 2 (1x2)
 
-    Parameters: 
-    n : int
+    :param int n:
         Number of room subdivisions in a single dimension.
-    include_room4 : bool
+    :param bool, optional include_room4:
         Sets custom boundary condition on right edge if the extension is included.
-        Leaves interface at 0.
-    Returns:
-    U2 : ndarray
-        (ny, nx) array with the initial temperatures at the boundary
+        Leaves interface at 0. Defaults to False.
+
+    :returns ndarray:
+        (2*n, n) array with predetermined boundary values.
     """
 
     U2 = init_room_state((2*n, n))
@@ -79,14 +80,15 @@ def create_room2(n, include_room4=False):
 
 def create_room3(n):
     """
+    ## Description
+
     Initialize room 3 (1x1)
 
-    Parameters: 
-    n : int
+    :param int n:
         Number of room subdivisions in a single dimension.
-    Returns:
-    U3 : ndarray
-        (ny, nx) array with the initial temperatures at the boundary
+
+    :returns ndarray:
+        (n, n) array with predetermined boundary values.
     """
 
     U3 = init_room_state((n, n))
@@ -99,14 +101,15 @@ def create_room3(n):
 
 def create_room4(n):
     """
-    Initialize room 3 (0.5x0.5)
+    ## Description
 
-    Parameters: 
-    n : int
+    Initialize room 4 (0.5x0.5)
+
+    :param int n:
         Number of room subdivisions in a single dimension.
-    Returns:
-    U4 : ndarray
-        (ny, nx) array with the initial temperatures at the boundary
+
+    :returns ndarray:
+        (n/2, n/2) array with predetermined boundary values.
     """
 
     half = int(n / 2)
@@ -122,22 +125,24 @@ def create_room4(n):
 
 def exchange_dirichlet(U, n, with_room4=False):
     """
+    ## Description
+
     Exchange Dirichlet interface temperatures.
 
-    Ranks 0, 2, 4* send their interface temps to rank 1.
-    Rank 1 receives and applies them to room 2 interfaces.
+    Ranks 0, 2, 4* send their interface temps to rank 1. Rank 1 receives and applies them to room 2
+    interfaces.
 
-    Parameters:
-    U : ndarray
+    :param ndarray U:
         Input room for the rank calling this function.
-    n : int
+    :param int n:
         Number of room subdivisions in a single dimension.
-    with_room4 : bool
+    :param bool, optional with_room4:
         Whether or not to include room 4 boundaries. This only effects rooms 2 and 4.
+        Defaults to False.
 
-    Returns:
-    ndarray reflecting the updated room state with new boundary information. Note, only
-    rooms receiving new Dirichlet conditions will return an updated room state.
+    :returns ndarray:
+        ndarray reflecting the updated room state with new boundary information. Note, only
+        rooms receiving new Dirichlet conditions will return an updated room state.
     """
 
     rank = get_rank()
@@ -181,24 +186,26 @@ def exchange_dirichlet(U, n, with_room4=False):
 
 def exchange_neumann(U, n, with_room4=False):
     """
+    ## Description
+
     Compute and exchange Neumann fluxes *after* room 2 has been solved.
 
     Rank 1 computes fluxes from its updated solution and sends them.
     Rank 0 / 2 / 4* receive the fluxes.
 
-    Parameters:
-    U : ndarray
+    :param ndarray U:
         Input room for the rank calling this function.
-    n : int
+    :param int n:
         Number of room subdivisions in a single dimension.
-    with_room4 : bool
+    :param bool, optional with_room4:
         Whether or not to include room 4 boundaries. This only effects rooms 2 and 4.
+        Defaults to False.
 
-    Returns:
-    When called by room 2, which is only sending fluxes, returns None.
+    :returns ndarray | None:
+        When called by room 2, which is only sending fluxes, returns None.
 
-    When called by the rooms receiving Neumann conditions, an ndarray of flux values
-    describing the boundary they share with room 2 is returned.
+        When called by the rooms receiving Neumann conditions, an ndarray of flux values
+        describing the boundary they share with room 2 is returned.
     """
 
     rank = get_rank()
@@ -248,10 +255,15 @@ def exchange_neumann(U, n, with_room4=False):
 
 def floorplan_main(rooms):
     """
+    ## Description
+
     Constructs an ndarray floorplan of the assignment rooms stitched together.
 
-    :param rooms: List of 3 rooms, [left, middle, right]
-    :returns ndarray: Assignment 1 floorplan
+    :param list[ndarray] rooms:
+        List of 3 rooms, [left, middle, right]
+
+    :returns ndarray:
+        N-Shape floorplan
     """
     [room_1, room_2, room_3] = rooms
 
@@ -282,11 +294,16 @@ def floorplan_main(rooms):
 
 def floorplan_addition(rooms):
     """
+    ## Description
+
     Constructs an ndarray floorplan of the assignment rooms plus the extension
     stitched together.
 
-    :param rooms: List of 4 rooms, [left, middle, right, small_extension]
-    :returns ndarray: Assignment 1 extension floorplan
+    :param list[ndarray] rooms:
+        List of 4 rooms, [left, middle, right, small_extension]
+
+    :returns ndarray:
+        N-Shape floorplan with attached small room
     """
 
     [room_1, room_2, room_3, room_4] = rooms
