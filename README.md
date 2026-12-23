@@ -1,4 +1,4 @@
-# Heat Simulation with OpenMPI - Course NUMN21
+# Heat Simulation with OpenMPI
 
 In this project we aim to model the temperature distribution in an apartment by
 solving the heat equation. To speed up execution of this process, we use OpenMPI
@@ -26,7 +26,7 @@ displayed in the final plot.
 
 1. **Task 1:** Dirichlet-Neumann matrices when mesh width dx = 1 / 3
    
-### A matrices:
+### `A` matrices:
 
 #### room 1
    >In room 1, we can see the diagonal consisting of -4 and -3 values. The -4 value comes from the Laplace equation with 2nd order central differences. The -3 value appears, because of the interior points next to the Neumann interface $\Gamma_1$. Overall, the matrix is of size 6x6.
@@ -64,7 +64,7 @@ displayed in the final plot.
           [ 0.  1.  0.  1. -4.  1.]
           [ 0.  0.  1.  0.  1. -4.]]
          
-### b vectors:
+### `b` vectors:
 
 #### room 1
    >The right hand side vector for room one stores the Dirichlet boundary values combined with the Neumann flux derivatives and stores them as an array.
@@ -137,7 +137,7 @@ displayed in the final plot.
 
 1. **Task 1:** Dirichlet-Neumann matrices when mesh width dx = 1 / 3
 
-### A matrices:
+### `A` matrices:
 
 #### room 2
 
@@ -160,7 +160,7 @@ displayed in the final plot.
 
    > Due to the lack of internal points in room 4 in the case dx=1/3, the matrix A is empty and we chose not to display it.
 
-### b vector:
+### `b` vector:
 
 ### room 2 
 
@@ -250,16 +250,9 @@ was dropped for better visual clarity.
 - **MPI.py** - Provide MPI ranks and communication between rooms
 - **plot.py** - Plot the final temperature distribution
 
-## Creating HTML Documentation
+## Project Extensions
 
-In this project we have Sphinx setup to generate docs on command. To generate docs and view them,
-follow these steps:
-
-1. Change to the \docs directory: `cd docs`
-2. Run the build command: `.\make html`
-3. Wait for the build to finish, the generated html docs should populate the \docs\build folder
-or create one if none existed.
-4. Open the `index.html` file in a server or in your browser to view the output.
+- Support room creation. Users can specify in some format rooms, where they connect, and all boundary conditions. For instance, which borders are walls/heating/cooling, and what boundary conditions to use (Dirichlet/Neumann/Robin).
 
 ## Collaborator Efforts
 
@@ -279,5 +272,8 @@ or create one if none existed.
 
 ## Potential Flaws and Notes for Improvement
 
+- Multiple points in this readme should be moved to tests, for instance seeing that the rooms are built correctly, and the linear systems are correct for the second order derivative approximations.
+- Any repeated solving of sparse linear systems should be decomposed into LU decomposition to improve runtime.
+- Tests need an overhaul, to properly set up unit tests, some integration tests, and a script to run and save a few simulations so that they can be verified visually by scanning through the animations in a folder.
 - Add animation file save support to a constant.
-- Add console params to override constants for room size, omega value, and if the extension should be included
+- Add console params to override constants for room size, omega value, and if the extension should be included.

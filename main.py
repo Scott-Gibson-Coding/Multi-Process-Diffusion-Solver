@@ -4,7 +4,7 @@ import time
 # Import all modules and constants
 from modules import *
 
-def main():
+def simulate():
     rank = get_rank()
 
     # Track starting time to display the total runtime for this simulation.
@@ -93,6 +93,6 @@ def main():
         )
 
 
-
+# Entrypoint
 if __name__ == "__main__":
-    main()
+    simulate()
