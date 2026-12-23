@@ -92,9 +92,9 @@ def dn_iteration(room, n, rank, include_room4=False):
         Current temperature field of the local room (including boundary values). Shape depends
         on the room:
 
-        - room 1 / room 3 \: (N+1, N+1)
-        - room 2          \: (2N+1, N+1)
-        - room 4          \: (N/2+1, N/2+1)   (when include_room4=True)
+        - room 1 / room 3 \\: (N+1, N+1)
+        - room 2          \\: (2N+1, N+1)
+        - room 4          \\: (N/2+1, N/2+1)   (when include_room4=True)
     :param float dx:
         Mesh width.
     :param int rank:
